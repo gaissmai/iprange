@@ -1,0 +1,47 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+Versions before v0.8.0 are documented only in the git history.
+
+## [Unreleased]
+
+## [v0.8.0] - unreleased
+
+v0.8 aligns the API with `net/netip` and supports
+github.com/gaissmai/interval v0.11. The API is not compatible with v0.7,
+see the migration table in the README.
+
+### Added
+
+- `Bounds`, the item contract of github.com/gaissmai/interval v0.11:
+  IPv4 ranges in domain 0, IPv6 ranges in domain 1. `Uint128` is an alias
+  of an unnamed struct, iprange doesn't import interval.
+- `FromAddr`, the range of a single address, e.g. as a query.
+- `MustParse`, `First`, `Last`, `Is4`, `Is6` and `IsSingleIP`.
+- `Contains`, `Covers`, `Overlaps` and `Intersect`.
+- `Compare` as a method, the sort order for `slices.SortFunc`: first
+  address ascending, last address descending.
+- `Size`, the number of addresses as a float64, exact for all IPv4
+  ranges and all prefix sized ranges, and `Bits`, the prefix length
+  generalized to arbitrary ranges.
+- `AppendTo`, `AppendText` and `AppendBinary`.
+- Fuzz tests against a naive model, and benchmarks.
+
+### Changed
+
+- `FromString` is now `Parse`, `FromAddrs` is now `New`.
+- `FromPrefix` returns no error; an invalid prefix gives the zero value.
+- Host bits of a prefix are masked, documented now.
+- `UnmarshalText` and `UnmarshalBinary` overwrite the receiver, as
+  `net/netip` does; before they refused a non-zero receiver, which broke
+  decoding into a reused value.
+- Error messages start with `iprange: `; `Parse` errors quote the input.
+- `String` allocates once instead of five times.
+
+### Removed
+
+- `Addrs`, use `First` and `Last`.
+- The function `Compare(a, b) (ll, rr, lr, rl int)` for interval v0.10.
