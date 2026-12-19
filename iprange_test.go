@@ -11,25 +11,9 @@ import (
 var (
 	mustParseAddr   = netip.MustParseAddr
 	mustParsePrefix = netip.MustParsePrefix
-
-	mustFromPrefix = func(p netip.Prefix) iprange.IPRange {
-		r, err := iprange.FromPrefix(p)
-		if err != nil {
-			panic(err)
-		}
-		return r
-	}
-
-	mustFromString = func(s string) iprange.IPRange {
-		r, err := iprange.FromString(s)
-		if err != nil {
-			panic(err)
-		}
-		return r
-	}
 )
 
-func TestFromAddrs(t *testing.T) {
+func TestNew(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
 		first netip.Addr
@@ -90,17 +74,17 @@ func TestFromAddrs(t *testing.T) {
 
 	for _, tt := range tests {
 		ok := true
-		_, err := iprange.FromAddrs(tt.first, tt.last)
+		_, err := iprange.New(tt.first, tt.last)
 		if err != nil {
 			ok = false
 		}
 		if ok != tt.ok {
-			t.Fatalf("FromAddrs(%s, %s), got: %v, want: %v\n", tt.first, tt.last, ok, tt.ok)
+			t.Fatalf("New(%s, %s), got: %v, want: %v\n", tt.first, tt.last, ok, tt.ok)
 		}
 	}
 }
 
-func TestFromStringInvalid(t *testing.T) {
+func TestParseInvalid(t *testing.T) {
 	t.Parallel()
 	tests := []string{
 		"::ffff:0.0.0.0-0.0.0.1",
@@ -119,7 +103,7 @@ func TestFromStringInvalid(t *testing.T) {
 	}
 
 	for _, s := range tests {
-		if r, err := iprange.FromString(s); err == nil {
+		if r, err := iprange.Parse(s); err == nil {
 			t.Fatalf("ParseRange(%s); got %q, want err; got %v", s, r, err)
 		}
 	}
@@ -165,17 +149,16 @@ func TestFromPrefix(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		r := mustFromPrefix(tt.pfx)
-		first, last := r.Addrs()
+		r := iprange.FromPrefix(tt.pfx)
+		first, last := r.First(), r.Last()
 		if first != tt.first || last != tt.last {
 			t.Fatalf("FromPrefix(%s), want: (%s, %s), got: (%s, %s)", tt.pfx, tt.first, tt.last, first, last)
 		}
 	}
 
 	// corner case
-	r, err := iprange.FromPrefix(netip.Prefix{})
-	if r.IsValid() || err == nil {
-		t.Fatalf("FomPrefix() of invalid prefix, want: inavlid range and error, got: (%v, %v)", r, err)
+	if r := iprange.FromPrefix(netip.Prefix{}); r.IsValid() {
+		t.Fatalf("FromPrefix() of invalid prefix, want invalid range, got %v", r)
 	}
 }
 
@@ -193,22 +176,22 @@ func TestPrefixes(t *testing.T) {
 		},
 		{
 			name: "single IPv4 host",
-			in:   mustFromString("10.0.0.1"),
+			in:   iprange.MustParse("10.0.0.1"),
 			want: []netip.Prefix{mustParsePrefix("10.0.0.1/32")},
 		},
 		{
 			name: "single IPv6 host",
-			in:   mustFromString("2001:db8::1"),
+			in:   iprange.MustParse("2001:db8::1"),
 			want: []netip.Prefix{mustParsePrefix("2001:db8::1/128")},
 		},
 		{
 			name: "two adjacent IPv4 addresses spanning a /31",
-			in:   mustFromString("10.0.0.0-10.0.0.1"),
+			in:   iprange.MustParse("10.0.0.0-10.0.0.1"),
 			want: []netip.Prefix{mustParsePrefix("10.0.0.0/31")},
 		},
 		{
 			name: "non-aligned 3-address IPv4 range splits into two prefixes",
-			in:   mustFromString("10.0.0.1-10.0.0.3"),
+			in:   iprange.MustParse("10.0.0.1-10.0.0.3"),
 			want: []netip.Prefix{
 				mustParsePrefix("10.0.0.1/32"),
 				mustParsePrefix("10.0.0.2/31"),
@@ -216,7 +199,7 @@ func TestPrefixes(t *testing.T) {
 		},
 		{
 			name: "IPv4 range crossing /24 boundary",
-			in:   mustFromString("10.0.0.128-10.0.1.127"),
+			in:   iprange.MustParse("10.0.0.128-10.0.1.127"),
 			want: []netip.Prefix{
 				mustParsePrefix("10.0.0.128/25"),
 				mustParsePrefix("10.0.1.0/25"),
@@ -224,7 +207,7 @@ func TestPrefixes(t *testing.T) {
 		},
 		{
 			name: "small IPv6 non-CIDR range",
-			in:   mustFromString("2001:db8::1-2001:db8::3"),
+			in:   iprange.MustParse("2001:db8::1-2001:db8::3"),
 			want: []netip.Prefix{
 				mustParsePrefix("2001:db8::1/128"),
 				mustParsePrefix("2001:db8::2/127"),
@@ -232,7 +215,7 @@ func TestPrefixes(t *testing.T) {
 		},
 		{
 			name: "IPv6 range aligned to /48",
-			in:   mustFromString("2001:db8::/48"),
+			in:   iprange.MustParse("2001:db8::/48"),
 			want: []netip.Prefix{mustParsePrefix("2001:db8::/48")},
 		},
 	}
@@ -263,24 +246,24 @@ func TestMerge(t *testing.T) {
 			want: nil,
 		},
 		{
-			in:   []iprange.IPRange{{}, mustFromString("1.2.3.4-5.6.7.8")},
-			want: []iprange.IPRange{mustFromString("1.2.3.4-5.6.7.8")},
+			in:   []iprange.IPRange{{}, iprange.MustParse("1.2.3.4-5.6.7.8")},
+			want: []iprange.IPRange{iprange.MustParse("1.2.3.4-5.6.7.8")},
 		},
 		{
-			in:   []iprange.IPRange{{}, {}, mustFromString("::/64"), {}, mustFromString("1.2.3.4-5.6.7.8")},
-			want: []iprange.IPRange{mustFromString("1.2.3.4-5.6.7.8"), mustFromString("::/64")},
+			in:   []iprange.IPRange{{}, {}, iprange.MustParse("::/64"), {}, iprange.MustParse("1.2.3.4-5.6.7.8")},
+			want: []iprange.IPRange{iprange.MustParse("1.2.3.4-5.6.7.8"), iprange.MustParse("::/64")},
 		},
 		{
-			in:   []iprange.IPRange{mustFromString("1.2.3.4-5.6.7.8"), mustFromString("5.6.7.0-10.0.0.0")},
-			want: []iprange.IPRange{mustFromString("1.2.3.4-10.0.0.0")},
+			in:   []iprange.IPRange{iprange.MustParse("1.2.3.4-5.6.7.8"), iprange.MustParse("5.6.7.0-10.0.0.0")},
+			want: []iprange.IPRange{iprange.MustParse("1.2.3.4-10.0.0.0")},
 		},
 		{
-			in:   []iprange.IPRange{mustFromString("1.2.3.4-5.6.7.8"), mustFromString("5.6.7.9-10.0.0.0")},
-			want: []iprange.IPRange{mustFromString("1.2.3.4-10.0.0.0")},
+			in:   []iprange.IPRange{iprange.MustParse("1.2.3.4-5.6.7.8"), iprange.MustParse("5.6.7.9-10.0.0.0")},
+			want: []iprange.IPRange{iprange.MustParse("1.2.3.4-10.0.0.0")},
 		},
 		{
-			in:   []iprange.IPRange{mustFromString("2001:db8::4/126"), mustFromString("2001:db8::8/127")},
-			want: []iprange.IPRange{mustFromString("2001:db8::4-2001:db8::9")},
+			in:   []iprange.IPRange{iprange.MustParse("2001:db8::4/126"), iprange.MustParse("2001:db8::8/127")},
+			want: []iprange.IPRange{iprange.MustParse("2001:db8::4-2001:db8::9")},
 		},
 	}
 
@@ -295,32 +278,32 @@ func TestMerge(t *testing.T) {
 func TestMerge2(t *testing.T) {
 	t.Parallel()
 	rs := []iprange.IPRange{
-		mustFromString("0.0.0.0/0"),
-		mustFromString("10.0.0.15/32"),
-		mustFromString("10.0.0.16/28"),
-		mustFromString("10.0.0.32/27"),
-		mustFromString("10.0.0.64/26"),
-		mustFromString("10.0.0.128/26"),
-		mustFromString("10.0.0.192/27"),
-		mustFromString("134.60.0.0/16"),
-		mustFromString("134.60.0.255/24"),
-		mustFromString("193.197.62.192/29"),
-		mustFromString("193.197.64.0/22"),
-		mustFromString("193.197.228.0/22"),
-		mustFromString("::/0"),
-		mustFromString("::-::ffff"),
-		mustFromString("2001:7c0:900::/48"),
-		mustFromString("2001:7c0:900::/49"),
-		mustFromString("2001:7c0:900::/52"),
-		mustFromString("2001:7c0:900::/53"),
-		mustFromString("2001:7c0:900:800::/56"),
-		mustFromString("2001:7c0:900:800::/64"),
+		iprange.MustParse("0.0.0.0/0"),
+		iprange.MustParse("10.0.0.15/32"),
+		iprange.MustParse("10.0.0.16/28"),
+		iprange.MustParse("10.0.0.32/27"),
+		iprange.MustParse("10.0.0.64/26"),
+		iprange.MustParse("10.0.0.128/26"),
+		iprange.MustParse("10.0.0.192/27"),
+		iprange.MustParse("134.60.0.0/16"),
+		iprange.MustParse("134.60.0.255/24"),
+		iprange.MustParse("193.197.62.192/29"),
+		iprange.MustParse("193.197.64.0/22"),
+		iprange.MustParse("193.197.228.0/22"),
+		iprange.MustParse("::/0"),
+		iprange.MustParse("::-::ffff"),
+		iprange.MustParse("2001:7c0:900::/48"),
+		iprange.MustParse("2001:7c0:900::/49"),
+		iprange.MustParse("2001:7c0:900::/52"),
+		iprange.MustParse("2001:7c0:900::/53"),
+		iprange.MustParse("2001:7c0:900:800::/56"),
+		iprange.MustParse("2001:7c0:900:800::/64"),
 	}
 	got := iprange.Merge(rs)
 
 	want := []iprange.IPRange{
-		mustFromString("0.0.0.0/0"),
-		mustFromString("::/0"),
+		iprange.MustParse("0.0.0.0/0"),
+		iprange.MustParse("::/0"),
 	}
 
 	if !slices.Equal(got, want) {
@@ -333,8 +316,8 @@ func TestMerge2(t *testing.T) {
 		t.Errorf("Merge() nil slice should return nil, got %v\n", got)
 	}
 
-	rs = []iprange.IPRange{mustFromString("0.0.0.0/8")}
-	want = []iprange.IPRange{mustFromString("0.0.0.0/8")}
+	rs = []iprange.IPRange{iprange.MustParse("0.0.0.0/8")}
+	want = []iprange.IPRange{iprange.MustParse("0.0.0.0/8")}
 	got = iprange.Merge(rs)
 
 	if !slices.Equal(got, want) {
@@ -353,7 +336,7 @@ func TestRemoveCornerCases(t *testing.T) {
 	}
 
 	// nil
-	r = mustFromString("::/0")
+	r = iprange.MustParse("::/0")
 	rs = r.Remove(nil)
 
 	if rs[0] != r {
@@ -361,7 +344,7 @@ func TestRemoveCornerCases(t *testing.T) {
 	}
 
 	// zero value
-	r = mustFromString("::/0")
+	r = iprange.MustParse("::/0")
 	rs = r.Remove([]iprange.IPRange{{}})
 
 	if rs[0] != r {
@@ -369,85 +352,85 @@ func TestRemoveCornerCases(t *testing.T) {
 	}
 
 	// self
-	r = mustFromString("::/0")
+	r = iprange.MustParse("::/0")
 	rs = r.Remove([]iprange.IPRange{r})
 	if rs != nil {
 		t.Errorf("Remove(self), got %v, want nil", rs)
 	}
 
 	// disjunct after
-	r = mustFromString("10.0.0.0/16")
-	rs = r.Remove([]iprange.IPRange{mustFromString("::/0")})
+	r = iprange.MustParse("10.0.0.0/16")
+	rs = r.Remove([]iprange.IPRange{iprange.MustParse("::/0")})
 	if rs[0] != r {
 		t.Errorf("Remove(disjunct), got %v, want %v", rs, []iprange.IPRange{r})
 	}
 
 	// disjunct before
-	r = mustFromString("::/0")
-	rs = r.Remove([]iprange.IPRange{mustFromString("0.0.0.0/0")})
+	r = iprange.MustParse("::/0")
+	rs = r.Remove([]iprange.IPRange{iprange.MustParse("0.0.0.0/0")})
 	if rs[0] != r {
 		t.Errorf("Remove(disjunct), got %v, want %v", rs, []iprange.IPRange{r})
 	}
 
 	// disjunct in loop
-	r = mustFromString("0.0.0.0/0")
-	rs = r.Remove([]iprange.IPRange{mustFromString("0.0.0.0/1"), mustFromString("::/0")})
-	wantRs := []iprange.IPRange{mustFromString("128.0.0.0/1")}
+	r = iprange.MustParse("0.0.0.0/0")
+	rs = r.Remove([]iprange.IPRange{iprange.MustParse("0.0.0.0/1"), iprange.MustParse("::/0")})
+	wantRs := []iprange.IPRange{iprange.MustParse("128.0.0.0/1")}
 	if !slices.Equal(rs, wantRs) {
 		t.Errorf("Remove(...), got %v, want %v", rs, wantRs)
 	}
 
 	// covers
-	r = mustFromString("10.0.0.0/16")
-	rs = r.Remove([]iprange.IPRange{mustFromString("10.0.0.0/8")})
+	r = iprange.MustParse("10.0.0.0/16")
+	rs = r.Remove([]iprange.IPRange{iprange.MustParse("10.0.0.0/8")})
 	if rs != nil {
 		t.Errorf("Remove(coverage), got %v, want nil", rs)
 	}
 
 	// overflow
-	r = mustFromString("0.0.0.0/0")
-	rs = r.Remove([]iprange.IPRange{mustFromString("255.255.255.255")})
-	want := mustFromString("0.0.0.0-255.255.255.254")
+	r = iprange.MustParse("0.0.0.0/0")
+	rs = r.Remove([]iprange.IPRange{iprange.MustParse("255.255.255.255")})
+	want := iprange.MustParse("0.0.0.0-255.255.255.254")
 	if rs[0] != want {
 		t.Errorf("Remove(overflow), got %v, want %v", rs, want)
 	}
 
 	// base > last
-	r = mustFromString("10.0.0.0/8")
-	rs = r.Remove([]iprange.IPRange{mustFromString("10.128.0.0/9")})
-	want = mustFromString("10.0.0.0/9")
+	r = iprange.MustParse("10.0.0.0/8")
+	rs = r.Remove([]iprange.IPRange{iprange.MustParse("10.128.0.0/9")})
+	want = iprange.MustParse("10.0.0.0/9")
 	if rs[0] != want {
 		t.Errorf("Remove(base>last), got %v, want %v", rs, want)
 	}
 
 	// left overlap v4
-	r = mustFromString("10.0.0.5-10.0.0.15")
-	rs = r.Remove([]iprange.IPRange{mustFromString("10.0.0.3-10.0.0.10")})
-	want = mustFromString("10.0.0.11-10.0.0.15")
+	r = iprange.MustParse("10.0.0.5-10.0.0.15")
+	rs = r.Remove([]iprange.IPRange{iprange.MustParse("10.0.0.3-10.0.0.10")})
+	want = iprange.MustParse("10.0.0.11-10.0.0.15")
 	if rs[0] != want {
 		t.Errorf("Remove(leftOverlapV4), got %v, want %v", rs, want)
 	}
 
 	// right overlap v4
-	r = mustFromString("10.0.0.4-10.0.0.15")
-	rs = r.Remove([]iprange.IPRange{mustFromString("10.0.0.6-10.0.0.19")})
-	want = mustFromString("10.0.0.4-10.0.0.5")
+	r = iprange.MustParse("10.0.0.4-10.0.0.15")
+	rs = r.Remove([]iprange.IPRange{iprange.MustParse("10.0.0.6-10.0.0.19")})
+	want = iprange.MustParse("10.0.0.4-10.0.0.5")
 	if rs[0] != want {
 		t.Errorf("Remove(leftOverlapV4), got %v, want %v", rs, want)
 	}
 
 	// left overlap v6
-	r = mustFromString("2001:db8::17-2001:db8::177")
-	rs = r.Remove([]iprange.IPRange{mustFromString("2001:db8::14-2001:db8::137")})
-	want = mustFromString("2001:db8::138-2001:db8::177")
+	r = iprange.MustParse("2001:db8::17-2001:db8::177")
+	rs = r.Remove([]iprange.IPRange{iprange.MustParse("2001:db8::14-2001:db8::137")})
+	want = iprange.MustParse("2001:db8::138-2001:db8::177")
 	if rs[0] != want {
 		t.Errorf("Remove(leftOverlapV4), got %v, want %v", rs, want)
 	}
 
 	// right overlap v6
-	r = mustFromString("2001:db8::17-2001:db8::177")
-	rs = r.Remove([]iprange.IPRange{mustFromString("2001:db8::3f-2001:db8::fff")})
-	want = mustFromString("2001:db8::17-2001:db8::3e")
+	r = iprange.MustParse("2001:db8::17-2001:db8::177")
+	rs = r.Remove([]iprange.IPRange{iprange.MustParse("2001:db8::3f-2001:db8::fff")})
+	want = iprange.MustParse("2001:db8::17-2001:db8::3e")
 	if rs[0] != want {
 		t.Errorf("Remove(leftOverlapV4), got %v, want %v", rs, want)
 	}
@@ -455,7 +438,7 @@ func TestRemoveCornerCases(t *testing.T) {
 
 func TestRemoveIANAv6(t *testing.T) {
 	t.Parallel()
-	b, _ := iprange.FromString("::/0")
+	b, _ := iprange.Parse("::/0")
 
 	var inner []iprange.IPRange
 	for _, s := range []string{
@@ -480,7 +463,7 @@ func TestRemoveIANAv6(t *testing.T) {
 		"fec0::/10",
 		"ff00::/8",
 	} {
-		inner = append(inner, mustFromString(s))
+		inner = append(inner, iprange.MustParse(s))
 	}
 
 	var want []iprange.IPRange
@@ -488,7 +471,7 @@ func TestRemoveIANAv6(t *testing.T) {
 		"6000::/3",
 		"fc00::/7",
 	} {
-		want = append(want, mustFromString(s))
+		want = append(want, iprange.MustParse(s))
 	}
 
 	rs := b.Remove(inner)
@@ -508,13 +491,13 @@ func TestMarshalUnmarshalBinary(t *testing.T) {
 			input iprange.IPRange
 		}{
 			{"ZeroValue", iprange.IPRange{}},
-			{"IPv4SingleIP", mustFromString("1.2.3.4")},
-			{"IPv4Prefix", mustFromString("1.2.3.0/24")},
-			{"IPv4Range", mustFromString("1.2.3.4-6.7.8.9")},
-			{"IPv6Zero", mustFromString("::/0")},
-			{"IPv6Local", mustFromString("::1")},
-			{"IPv6Prefix", mustFromString("fe80::/10")},
-			{"IPv6Range", mustFromString("::1-::ff")},
+			{"IPv4SingleIP", iprange.MustParse("1.2.3.4")},
+			{"IPv4Prefix", iprange.MustParse("1.2.3.0/24")},
+			{"IPv4Range", iprange.MustParse("1.2.3.4-6.7.8.9")},
+			{"IPv6Zero", iprange.MustParse("::/0")},
+			{"IPv6Local", iprange.MustParse("::1")},
+			{"IPv6Prefix", iprange.MustParse("fe80::/10")},
+			{"IPv6Range", iprange.MustParse("::1-::ff")},
 		}
 
 		for _, tt := range tests {
@@ -545,8 +528,8 @@ func TestMarshalUnmarshalBinary(t *testing.T) {
 			wantLength int
 		}{
 			{"ZeroValue", iprange.IPRange{}, 0},
-			{"IPv4Range", mustFromString("1.2.3.4-1.2.3.10"), 8}, // 2 * 4 bytes
-			{"IPv6Range", mustFromString("::1-::ff"), 32},        // 2 * 16 bytes
+			{"IPv4Range", iprange.MustParse("1.2.3.4-1.2.3.10"), 8}, // 2 * 4 bytes
+			{"IPv6Range", iprange.MustParse("::1-::ff"), 32},        // 2 * 16 bytes
 		}
 
 		for _, tt := range tests {
@@ -566,19 +549,14 @@ func TestMarshalUnmarshalBinary(t *testing.T) {
 	t.Run("UnmarshalErrors", func(t *testing.T) {
 		t.Parallel()
 
-		t.Run("NilReceiver", func(t *testing.T) {
+		t.Run("OverwritesReceiver", func(t *testing.T) {
 			t.Parallel()
-			var r *iprange.IPRange
-			if err := r.UnmarshalBinary([]byte{1, 2, 3, 4, 5, 6, 7, 8}); err == nil {
-				t.Error("expected error when UnmarshalBinary on nil receiver, got nil")
+			r := iprange.MustParse("::/0")
+			if err := r.UnmarshalBinary([]byte{1, 2, 3, 4, 5, 6, 7, 8}); err != nil {
+				t.Fatalf("UnmarshalBinary into non-zero receiver: %v", err)
 			}
-		})
-
-		t.Run("NonZeroReceiver", func(t *testing.T) {
-			t.Parallel()
-			r := mustFromString("1.2.3.4")
-			if err := r.UnmarshalBinary([]byte{1, 2, 3, 4, 5, 6, 7, 8}); err == nil {
-				t.Error("expected error when UnmarshalBinary into non-zero receiver, got nil")
+			if want := iprange.MustParse("1.2.3.4-5.6.7.8"); r != want {
+				t.Errorf("UnmarshalBinary into non-zero receiver, got %v, want %v", r, want)
 			}
 		})
 
@@ -646,14 +624,14 @@ func TestMarshalUnmarshalText(t *testing.T) {
 			want  string
 		}{
 			{"ZeroValue", iprange.IPRange{}, ""},
-			{"IPv4SingleIP", mustFromString("1.2.3.4"), "1.2.3.4/32"},
-			{"IPv4Prefix", mustFromString("1.2.3.0/24"), "1.2.3.0/24"},
-			{"IPv4Range", mustFromString("1.2.3.4-6.7.8.9"), "1.2.3.4-6.7.8.9"},
-			{"IPv6Zero", mustFromString("::/0"), "::/0"},
-			{"IPv6Local", mustFromString("::1"), "::1/128"},
-			{"IPv6Prefix", mustFromString("fe80::/10"), "fe80::/10"},
-			{"IPv6Range", mustFromString("::1-::ff"), "::1-::ff"},
-			{"IPv6PrefixRange", mustFromString("::-::ff"), "::/120"},
+			{"IPv4SingleIP", iprange.MustParse("1.2.3.4"), "1.2.3.4/32"},
+			{"IPv4Prefix", iprange.MustParse("1.2.3.0/24"), "1.2.3.0/24"},
+			{"IPv4Range", iprange.MustParse("1.2.3.4-6.7.8.9"), "1.2.3.4-6.7.8.9"},
+			{"IPv6Zero", iprange.MustParse("::/0"), "::/0"},
+			{"IPv6Local", iprange.MustParse("::1"), "::1/128"},
+			{"IPv6Prefix", iprange.MustParse("fe80::/10"), "fe80::/10"},
+			{"IPv6Range", iprange.MustParse("::1-::ff"), "::1-::ff"},
+			{"IPv6PrefixRange", iprange.MustParse("::-::ff"), "::/120"},
 		}
 
 		for _, tt := range tests {
@@ -683,19 +661,14 @@ func TestMarshalUnmarshalText(t *testing.T) {
 	t.Run("UnmarshalErrors", func(t *testing.T) {
 		t.Parallel()
 
-		t.Run("NilReceiver", func(t *testing.T) {
+		t.Run("OverwritesReceiver", func(t *testing.T) {
 			t.Parallel()
-			var r *iprange.IPRange
-			if err := r.UnmarshalText([]byte("1.2.3.4")); err == nil {
-				t.Error("expected error when UnmarshalText on nil receiver, got nil")
+			r := iprange.MustParse("::/0")
+			if err := r.UnmarshalText([]byte("1.2.3.4-5.6.7.8")); err != nil {
+				t.Fatalf("UnmarshalText into non-zero receiver: %v", err)
 			}
-		})
-
-		t.Run("NonZeroReceiver", func(t *testing.T) {
-			t.Parallel()
-			r := mustFromString("1.2.3.4")
-			if err := r.UnmarshalText([]byte("1.2.3.4")); err == nil {
-				t.Error("expected error when UnmarshalText into non-zero receiver, got nil")
+			if want := iprange.MustParse("1.2.3.4-5.6.7.8"); r != want {
+				t.Errorf("UnmarshalText into non-zero receiver, got %v, want %v", r, want)
 			}
 		})
 
@@ -741,53 +714,4 @@ func TestMarshalUnmarshalText(t *testing.T) {
 			}
 		})
 	})
-}
-
-func TestCompare(t *testing.T) {
-	t.Parallel()
-	tests := []struct {
-		r1             iprange.IPRange
-		r2             iprange.IPRange
-		ll, rr, lr, rl int
-	}{
-		{
-			r1: mustFromString("1.2.3.4-1.2.3.5"),
-			r2: mustFromString("1.2.3.4-1.2.3.5"),
-			ll: 0, rr: 0, lr: -1, rl: +1,
-		},
-		{
-			r1: mustFromString("1.2.3.3-1.2.3.7"),
-			r2: mustFromString("1.2.3.4-1.2.3.8"),
-			ll: -1, rr: -1, lr: -1, rl: +1,
-		},
-		{
-			r1: mustFromString("1.2.3.4-1.2.3.8"),
-			r2: mustFromString("1.2.3.3-1.2.3.7"),
-			ll: +1, rr: +1, lr: -1, rl: +1,
-		},
-		{
-			r1: mustFromString("2001:db8::1"),
-			r2: mustFromString("fe80::/10"),
-			ll: -1, rr: -1, lr: -1, rl: -1,
-		},
-		{
-			r1: mustFromString("fe80::/10"),
-			r2: mustFromString("2001:db8::1"),
-			ll: 1, rr: 1, lr: 1, rl: 1,
-		},
-		{
-			r1: mustFromString("::1"),
-			r2: mustFromString("::1"),
-			ll: 0, rr: 0, lr: 0, rl: 0,
-		},
-	}
-
-	for _, tt := range tests {
-		ll, rr, lr, rl := iprange.Compare(tt.r1, tt.r2)
-		//nolint:staticcheck // De Morgan conversion reduces readability here
-		if !(ll == tt.ll && rr == tt.rr && lr == tt.lr && rl == tt.rl) {
-			t.Fatalf("Compare(%s, %s), want: (%v, %v, %v, %v), got: (%v, %v, %v, %v) \n",
-				tt.r1, tt.r2, tt.ll, tt.rr, tt.lr, tt.rl, ll, rr, lr, rl)
-		}
-	}
 }
