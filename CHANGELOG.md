@@ -8,7 +8,7 @@ Versions before v0.8.0 are documented only in the git history.
 
 ## [Unreleased]
 
-## [v0.8.0] - unreleased
+## [v0.8.0] - 2026-12-19
 
 v0.8 aligns the API with `net/netip` and supports
 github.com/gaissmai/interval v0.11. The API is not compatible with v0.7,
@@ -46,3 +46,6 @@ see the migration table in the README.
 
 - `Addrs`, use `First` and `Last`.
 - The function `Compare(a, b) (ll, rr, lr, rl int)` for interval v0.10.
+
+[Unreleased]: https://github.com/gaissmai/iprange/compare/v0.8.0...HEAD
+[v0.8.0]: https://github.com/gaissmai/iprange/compare/v0.7.2...v0.8.0
