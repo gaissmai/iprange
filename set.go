@@ -13,39 +13,48 @@ func Merge(rs []IPRange) []IPRange {
 		return nil
 	}
 
-	sorted := slices.Clone(rs)
-	slices.SortFunc(sorted, IPRange.Compare)
+	// Sort a copy and join the ranges in place: n ranges are done,
+	// out[n-1] is the one that may still grow.
+	out := slices.Clone(rs)
+	slices.SortFunc(out, IPRange.Compare)
 
-	var out []IPRange
-	for _, r := range sorted {
+	n := 0
+	for _, r := range out {
 		if !r.IsValid() {
 			// the zero value sorts first, skip it
 			continue
 		}
 
-		if len(out) == 0 {
-			out = append(out, r)
-			continue
-		}
+		if n > 0 {
+			// the sort order guarantees top.first <= r.first
+			top := &out[n-1]
 
-		// the sort order guarantees top.first <= r.first
-		top := &out[len(out)-1]
-
-		// r overlaps top or starts right after it: extend top.
-		// Next of the last address of a family is the zero Addr, never
-		// equal to r.first; then r.first <= top.last holds for r of the
-		// same family anyway.
-		if r.first.Compare(top.last) <= 0 || top.last.Next() == r.first {
-			if top.last.Less(r.last) {
-				top.last = r.last
+			// r overlaps top or starts right after it: extend top.
+			// Next of the last address of a family is the zero Addr, never
+			// equal to r.first; then r.first <= top.last holds for r of the
+			// same family anyway.
+			if r.first.Compare(top.last) <= 0 || top.last.Next() == r.first {
+				if top.last.Less(r.last) {
+					top.last = r.last
+				}
+				continue
 			}
-			continue
 		}
 
-		out = append(out, r)
+		// n <= index of r, the write never overtakes the read
+		out[n] = r
+		n++
 	}
 
-	return out
+	if n == 0 {
+		return nil
+	}
+
+	// Copy into an exactly sized slice: the result doesn't pin the backing
+	// array of the sorted copy. slices.Clone may round the capacity up.
+	res := make([]IPRange, n)
+	copy(res, out[:n])
+	return res
 }
 
 // Remove returns the addresses of r that are not in any of the ranges

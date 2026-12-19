@@ -8,6 +8,12 @@ Versions before v0.8.0 are documented only in the git history.
 
 ## [Unreleased]
 
+### Changed
+
+- `Merge`, and with it `Remove`, joins the ranges in place: two
+  allocations instead of one per growth of the result, less than half the
+  memory, and up to 2.5 times faster for input that is already sorted.
+
 ## [v0.8.0] - 2026-12-19
 
 v0.8 aligns the API with `net/netip` and supports

@@ -93,6 +93,19 @@ func BenchmarkMerge(b *testing.B) {
 	}
 }
 
+// BenchmarkMergeSorted merges input that is already sorted and disjoint,
+// as from a curated list.
+func BenchmarkMergeSorted(b *testing.B) {
+	for _, n := range []int{10, 1_000, 100_000} {
+		rs := iprange.Merge(randomRanges(n))
+		b.Run(strconv.Itoa(len(rs)), func(b *testing.B) {
+			for b.Loop() {
+				sinkRs = iprange.Merge(rs)
+			}
+		})
+	}
+}
+
 func BenchmarkRemove(b *testing.B) {
 	all := iprange.MustParse("0.0.0.0/0")
 	for _, n := range []int{10, 1_000, 100_000} {
