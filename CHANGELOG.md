@@ -8,6 +8,8 @@ Versions before v0.8.0 are documented only in the git history.
 
 ## [Unreleased]
 
+## [v0.8.1] - 2026-12-19
+
 ### Changed
 
 - `Merge`, and with it `Remove`, joins the ranges in place: two
@@ -53,5 +55,6 @@ see the migration table in the README.
 - `Addrs`, use `First` and `Last`.
 - The function `Compare(a, b) (ll, rr, lr, rl int)` for interval v0.10.
 
-[Unreleased]: https://github.com/gaissmai/iprange/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/gaissmai/iprange/compare/v0.8.1...HEAD
+[v0.8.1]: https://github.com/gaissmai/iprange/compare/v0.8.0...v0.8.1
 [v0.8.0]: https://github.com/gaissmai/iprange/compare/v0.7.2...v0.8.0
