@@ -33,8 +33,6 @@ type IPRange struct {
 	last  netip.Addr
 }
 
-var zeroValue IPRange
-
 // FromString parses the input string s and returns an IPRange.
 // It returns an error if the input format is invalid.
 //
@@ -44,14 +42,14 @@ var zeroValue IPRange
 //   - Single IP address: "4.4.4.4", "::0" (converted to /32 or /128 single-host ranges)
 func FromString(s string) (IPRange, error) {
 	if s == "" {
-		return zeroValue, errors.New("empty string")
+		return IPRange{}, errors.New("empty string")
 	}
 
 	// Parse as a CIDR prefix if a slash is present.
 	if strings.Contains(s, "/") {
 		p, err := netip.ParsePrefix(s)
 		if err != nil {
-			return zeroValue, err
+			return IPRange{}, err
 		}
 		return FromPrefix(p)
 	}
@@ -61,12 +59,12 @@ func FromString(s string) (IPRange, error) {
 	if found {
 		first, err := netip.ParseAddr(ip)
 		if err != nil {
-			return zeroValue, err
+			return IPRange{}, err
 		}
 
 		last, err := netip.ParseAddr(ip2)
 		if err != nil {
-			return zeroValue, err
+			return IPRange{}, err
 		}
 
 		return FromAddrs(first, last)
@@ -75,7 +73,7 @@ func FromString(s string) (IPRange, error) {
 	// Parse as a single IP address.
 	addr, err := netip.ParseAddr(s)
 	if err != nil {
-		return zeroValue, err
+		return IPRange{}, err
 	}
 	return FromAddrs(addr, addr)
 }
@@ -84,7 +82,7 @@ func FromString(s string) (IPRange, error) {
 // It returns an error if the prefix is invalid.
 func FromPrefix(p netip.Prefix) (IPRange, error) {
 	if !p.IsValid() {
-		return zeroValue, errors.New("netip.Prefix is invalid")
+		return IPRange{}, errors.New("netip.Prefix is invalid")
 	}
 	first, last := extnetip.Range(p)
 	return IPRange{first, last}, nil
@@ -97,13 +95,13 @@ func FromPrefix(p netip.Prefix) (IPRange, error) {
 func FromAddrs(first, last netip.Addr) (IPRange, error) {
 	//nolint:staticcheck // De Morgan conversion reduces readability here
 	if !((first.Is4() && last.Is4()) || (first.Is6() && last.Is6())) {
-		return zeroValue, errors.New("invalid or different IP versions")
+		return IPRange{}, errors.New("invalid or different IP versions")
 	}
 	if first.Zone() != "" || last.Zone() != "" {
-		return zeroValue, errors.New("ip address MUST NOT have a zone")
+		return IPRange{}, errors.New("ip address MUST NOT have a zone")
 	}
 	if last.Less(first) {
-		return zeroValue, errors.New("last address is less than first address")
+		return IPRange{}, errors.New("last address is less than first address")
 	}
 
 	return IPRange{first, last}, nil
@@ -111,7 +109,7 @@ func FromAddrs(first, last netip.Addr) (IPRange, error) {
 
 // IsValid reports whether r is a valid, initialized IPRange.
 func (r IPRange) IsValid() bool {
-	return r != zeroValue
+	return r != IPRange{}
 }
 
 // Addrs returns the inclusive boundary IP addresses (first and last) of the IPRange.
@@ -130,7 +128,7 @@ func (r IPRange) Prefix() (prefix netip.Prefix, ok bool) {
 // Otherwise, it returns the range formatted as "first-last".
 // If the range is invalid, it returns "invalid IPRange".
 func (r IPRange) String() string {
-	if r == zeroValue {
+	if !r.IsValid() {
 		return "invalid IPRange"
 	}
 
@@ -162,7 +160,7 @@ func Merge(in []IPRange) (out []IPRange) {
 	sortRanges(rs)
 
 	for _, r := range rs {
-		if r == zeroValue {
+		if !r.IsValid() {
 			continue
 		}
 
@@ -200,7 +198,7 @@ func Merge(in []IPRange) (out []IPRange) {
 // It returns the remaining segments of r as a slice of non-overlapping
 // IPRanges sorted in ascending order.
 func (r IPRange) Remove(in []IPRange) (out []IPRange) {
-	if r == zeroValue {
+	if !r.IsValid() {
 		return nil
 	}
 
@@ -290,7 +288,7 @@ func (r *IPRange) UnmarshalText(text []byte) error {
 		return errors.New("UnmarshalText on nil receiver")
 	}
 
-	if *r != zeroValue {
+	if r.IsValid() {
 		return errors.New("refusing to Unmarshal into non-zero IPRange")
 	}
 
@@ -337,7 +335,7 @@ func (r *IPRange) UnmarshalBinary(data []byte) error {
 		return errors.New("UnmarshalBinary on nil receiver")
 	}
 
-	if *r != zeroValue {
+	if r.IsValid() {
 		return errors.New("refusing to Unmarshal into non-zero IPRange")
 	}
 
