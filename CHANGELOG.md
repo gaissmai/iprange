@@ -40,6 +40,7 @@ see the migration table in the README.
   decoding into a reused value.
 - Error messages start with `iprange: `; `Parse` errors quote the input.
 - `String` allocates once instead of five times.
+- Requires github.com/gaissmai/extnetip v1.4.2.
 
 ### Removed
 

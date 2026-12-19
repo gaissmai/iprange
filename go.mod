@@ -2,4 +2,4 @@ module github.com/gaissmai/iprange
 
 go 1.25
 
-require github.com/gaissmai/extnetip v1.3.2
+require github.com/gaissmai/extnetip v1.4.2
