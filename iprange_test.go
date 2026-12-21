@@ -146,6 +146,22 @@ func TestFromPrefix(t *testing.T) {
 			first: mustParseAddr("::"),
 			last:  mustParseAddr("::"),
 		},
+		// host bits are masked
+		{
+			pfx:   netip.PrefixFrom(mustParseAddr("10.1.2.3"), 8),
+			first: mustParseAddr("10.0.0.0"),
+			last:  mustParseAddr("10.255.255.255"),
+		},
+		{
+			pfx:   netip.PrefixFrom(mustParseAddr("2001:db8::7"), 32),
+			first: mustParseAddr("2001:db8::"),
+			last:  mustParseAddr("2001:db8:ffff:ffff:ffff:ffff:ffff:ffff"),
+		},
+		{
+			pfx:   netip.PrefixFrom(mustParseAddr("::ffff:1.2.3.4"), 112),
+			first: mustParseAddr("::ffff:1.2.0.0"),
+			last:  mustParseAddr("::ffff:1.2.255.255"),
+		},
 	}
 
 	for _, tt := range tests {
@@ -157,8 +173,8 @@ func TestFromPrefix(t *testing.T) {
 	}
 
 	// corner case
-	if r := iprange.FromPrefix(netip.Prefix{}); r.IsValid() {
-		t.Fatalf("FromPrefix() of invalid prefix, want invalid range, got %v", r)
+	if r := iprange.FromPrefix(netip.Prefix{}); r != (iprange.IPRange{}) {
+		t.Fatalf("FromPrefix() of invalid prefix, want the zero value, got %v", r)
 	}
 }
 
