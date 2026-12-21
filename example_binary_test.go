@@ -20,8 +20,12 @@ import (
 // this example, not part of the binary form. A store that keeps every
 // value on its own, like a key-value store, needs no framing.
 //
-// The binary form is no sort key: byte order sorts a range after the
-// ranges it covers. Sort with [iprange.IPRange.Compare].
+// The binary form is no sort key. Byte order sorts by the first address,
+// then by the last address ascending, so for ranges with the same first
+// address it puts a range after the ranges it covers, where Compare puts
+// it before. And as there is no family field, an IPv4 range like
+// 192.0.2.0/24 sorts after an IPv6 range like 2001:db8::/32. Sort with
+// [iprange.IPRange.Compare].
 func Example_binary() {
 	// one range: the first and the last address
 	b, _ := iprange.MustParse("10.0.0.0/8").MarshalBinary()
@@ -47,9 +51,14 @@ func Example_binary() {
 	}
 	fmt.Println(len(buf), "bytes: 1+8, 1+8, 1+32")
 
-	// read: the length byte n, then n bytes for UnmarshalBinary
+	// read: the length byte n, then n bytes for UnmarshalBinary; check
+	// that the record is complete, a file may be truncated
 	for len(buf) > 0 {
 		n := int(buf[0])
+		if n > len(buf)-1 {
+			fmt.Println("incomplete record")
+			return
+		}
 		var r iprange.IPRange
 		if err := r.UnmarshalBinary(buf[1 : 1+n]); err != nil {
 			fmt.Println(err)
