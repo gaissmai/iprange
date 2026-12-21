@@ -384,10 +384,31 @@ func TestAllocs(t *testing.T) {
 		{"AppendTo", 0, func() { var b [64]byte; _ = r.AppendTo(b[:0]) }},
 		{"Size", 0, func() { _ = r.Size() }},
 		{"Bounds", 0, func() { _, _, _ = r.Bounds() }},
+		{"MarshalBinary", 1, func() { _, _ = r.MarshalBinary() }},
+		{"MarshalBinary zero value", 0, func() { _, _ = iprange.IPRange{}.MarshalBinary() }},
 	}
 	for _, tt := range tests {
 		if got := testing.AllocsPerRun(100, tt.f); got > tt.max {
 			t.Errorf("%s: %v allocs, want <= %v", tt.name, got, tt.max)
+		}
+	}
+}
+
+// TestMarshalBinaryCap checks that MarshalBinary allocates exactly the
+// length of the binary form.
+func TestMarshalBinaryCap(t *testing.T) {
+	for _, tt := range []struct {
+		r    iprange.IPRange
+		want int
+	}{
+		{iprange.MustParse("10.0.0.1-10.0.0.9"), 8},
+		{iprange.MustParse("2001:db8::/32"), 32},
+		{iprange.IPRange{}, 0},
+	} {
+		b, err := tt.r.MarshalBinary()
+		if err != nil || len(b) != tt.want || cap(b) != tt.want {
+			t.Errorf("%v.MarshalBinary(): len %d, cap %d, err %v, want len and cap %d",
+				tt.r, len(b), cap(b), err, tt.want)
 		}
 	}
 }

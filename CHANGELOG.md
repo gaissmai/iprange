@@ -8,6 +8,11 @@ Versions before v0.8.0 are documented only in the git history.
 
 ## [Unreleased]
 
+### Changed
+
+- `MarshalBinary` allocates exactly the length of the binary form: 8
+  bytes for IPv4 instead of 32, and nothing for the zero value.
+
 ## [v0.8.1] - 2026-12-19
 
 ### Changed

@@ -78,9 +78,24 @@ func (r IPRange) AppendBinary(b []byte) ([]byte, error) {
 	}
 }
 
+// marshalBinarySize returns the length of the binary form of r: 8 bytes
+// for IPv4, 32 for IPv6, 0 for an invalid range.
+func (r IPRange) marshalBinarySize() int {
+	switch {
+	case r.first.Is4():
+		return 8
+	case r.first.Is6():
+		return 32
+	default:
+		return 0
+	}
+}
+
 // MarshalBinary implements [encoding.BinaryMarshaler], see [IPRange.AppendBinary].
+// It allocates exactly the length of the binary form, nothing for an
+// invalid range.
 func (r IPRange) MarshalBinary() ([]byte, error) {
-	return r.AppendBinary(make([]byte, 0, 32))
+	return r.AppendBinary(make([]byte, 0, r.marshalBinarySize()))
 }
 
 // UnmarshalBinary implements [encoding.BinaryUnmarshaler]. It replaces *r
