@@ -8,6 +8,8 @@ Versions before v0.8.0 are documented only in the git history.
 
 ## [Unreleased]
 
+## [v0.8.2] - 2026-12-21
+
 ### Changed
 
 - `MarshalBinary` allocates exactly the length of the binary form: 8
@@ -60,6 +62,7 @@ see the migration table in the README.
 - `Addrs`, use `First` and `Last`.
 - The function `Compare(a, b) (ll, rr, lr, rl int)` for interval v0.10.
 
-[Unreleased]: https://github.com/gaissmai/iprange/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/gaissmai/iprange/compare/v0.8.2...HEAD
+[v0.8.2]: https://github.com/gaissmai/iprange/compare/v0.8.1...v0.8.2
 [v0.8.1]: https://github.com/gaissmai/iprange/compare/v0.8.0...v0.8.1
 [v0.8.0]: https://github.com/gaissmai/iprange/compare/v0.7.2...v0.8.0
