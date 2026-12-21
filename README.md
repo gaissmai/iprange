@@ -158,7 +158,7 @@ shown on [pkg.go.dev](https://pkg.go.dev/github.com/gaissmai/iprange#pkg-example
   ranges and addresses, merge it, and write it as the minimal list of
   CIDR prefixes.
 - [Pool](example_pool_test.go): find the free address space in a pool
-  and allocate the next free /26 from it.
+  and allocate /26 blocks from it, one after the other.
 - [Binary](example_binary_test.go): the binary form of a range, and
   many ranges stored in one buffer and read back.
 - [Dual stack](example_dualstack_test.go): IPv4 and IPv6 ranges side by
