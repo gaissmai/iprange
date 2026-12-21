@@ -149,6 +149,27 @@ and never join them.
 Addresses with zones are rejected by `Parse` and `New`; `FromAddr` drops
 the zone. Host bits of a prefix are masked: `10.0.0.5/8` is `10.0.0.0/8`.
 
+## Recipes
+
+Whole programs for common tasks, tested with every `go test` run and
+shown on [pkg.go.dev](https://pkg.go.dev/github.com/gaissmai/iprange#pkg-examples):
+
+- [Blocklist](example_blocklist_test.go): parse a list of prefixes,
+  ranges and addresses, merge it, and write it as the minimal list of
+  CIDR prefixes.
+- [Pool](example_pool_test.go): find the free address space in a pool
+  and allocate the next free /26 from it.
+- [Binary](example_binary_test.go): the binary form of a range, and
+  many ranges stored in one buffer and read back.
+- [Dual stack](example_dualstack_test.go): IPv4 and IPv6 ranges side by
+  side, and IPv4-mapped addresses from a dual-stack listener.
+
+Why ranges and prefixes differ, and how a range splits into prefixes, is
+explained in chapter 1 of the
+[interval wiki](https://github.com/gaissmai/interval/wiki/Ranges-Not-Prefixes).
+Lookups in a tree of ranges, an ACL and an IPAM, are in
+[Using interval](https://github.com/gaissmai/interval/wiki/Using-interval).
+
 ## API
 
 ```go
