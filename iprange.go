@@ -263,21 +263,21 @@ func (r IPRange) Bits() float64 {
 // with a zone or an invalid address matches no range.
 func (r IPRange) Contains(a netip.Addr) bool {
 	return r.IsValid() && a.Zone() == "" &&
-		r.first.Compare(a) <= 0 && a.Compare(r.last) <= 0
+		r.first.Compare(a) <= 0 && r.last.Compare(a) >= 0
 }
 
 // Covers reports whether r contains all addresses of o.
 // It reports false if r or o is invalid.
 func (r IPRange) Covers(o IPRange) bool {
 	return r.IsValid() && o.IsValid() &&
-		r.first.Compare(o.first) <= 0 && o.last.Compare(r.last) <= 0
+		r.first.Compare(o.first) <= 0 && r.last.Compare(o.last) >= 0
 }
 
 // Overlaps reports whether r and o have at least one address in common.
 // It reports false if r or o is invalid.
 func (r IPRange) Overlaps(o IPRange) bool {
 	return r.IsValid() && o.IsValid() &&
-		r.first.Compare(o.last) <= 0 && o.first.Compare(r.last) <= 0
+		r.first.Compare(o.last) <= 0 && r.last.Compare(o.first) >= 0
 }
 
 // Compare returns an integer comparing r and o: -1 if r sorts before o,
