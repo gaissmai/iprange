@@ -129,10 +129,9 @@ func newRange(first, last netip.Addr) (IPRange, error) {
 // Host bits of p are masked, as by [netip.Prefix.Masked].
 // If p is invalid, FromPrefix returns the zero value.
 func FromPrefix(p netip.Prefix) IPRange {
-	if !p.IsValid() {
-		return IPRange{}
-	}
-	first, last := extnetip.Range(p.Masked())
+	// Range masks the host bits, and returns zero addresses, the zero
+	// value of IPRange, for an invalid prefix
+	first, last := extnetip.Range(p)
 	return IPRange{first, last}
 }
 
