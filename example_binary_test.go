@@ -1,0 +1,69 @@
+package iprange_test
+
+import (
+	"fmt"
+
+	"github.com/gaissmai/iprange"
+)
+
+// Example_binary shows the binary form of a range, and how to store many
+// ranges in one file or buffer and read them back.
+//
+// The binary form of a range is its first and its last address, in
+// network byte order: 4+4 bytes for IPv4, 16+16 bytes for IPv6. There is
+// no family field, [iprange.IPRange.UnmarshalBinary] tells the family by
+// the length, so it must get exactly the bytes of one range.
+//
+// Ranges written one after the other are one stream of bytes, and a
+// reader can't tell where a range ends: 8 or 32 bytes. Here every range
+// is therefore preceded by one byte with its length, a framing chosen by
+// this example, not part of the binary form. A store that keeps every
+// value on its own, like a key-value store, needs no framing.
+//
+// The binary form is no sort key: byte order sorts a range after the
+// ranges it covers. Sort with [iprange.IPRange.Compare].
+func Example_binary() {
+	// one range: the first and the last address
+	b, _ := iprange.MustParse("10.0.0.0/8").MarshalBinary()
+	fmt.Printf("% x\n", b)
+
+	b, _ = iprange.MustParse("2001:db8::/32").MarshalBinary()
+	fmt.Printf("% x\n", b)
+
+	// many ranges: write the length byte, then the range
+	rs := []iprange.IPRange{
+		iprange.MustParse("10.0.0.0/8"),
+		iprange.MustParse("192.168.1.10-192.168.1.20"),
+		iprange.MustParse("2001:db8::/32"),
+	}
+	var buf []byte
+	for _, r := range rs {
+		n := 32
+		if r.Is4() {
+			n = 8
+		}
+		buf = append(buf, byte(n))
+		buf, _ = r.AppendBinary(buf)
+	}
+	fmt.Println(len(buf), "bytes: 1+8, 1+8, 1+32")
+
+	// read: the length byte n, then n bytes for UnmarshalBinary
+	for len(buf) > 0 {
+		n := int(buf[0])
+		var r iprange.IPRange
+		if err := r.UnmarshalBinary(buf[1 : 1+n]); err != nil {
+			fmt.Println(err)
+			return
+		}
+		fmt.Println(r)
+		buf = buf[1+n:]
+	}
+
+	// Output:
+	// 0a 00 00 00 0a ff ff ff
+	// 20 01 0d b8 00 00 00 00 00 00 00 00 00 00 00 00 20 01 0d b8 ff ff ff ff ff ff ff ff ff ff ff ff
+	// 51 bytes: 1+8, 1+8, 1+32
+	// 10.0.0.0/8
+	// 192.168.1.10-192.168.1.20
+	// 2001:db8::/32
+}
