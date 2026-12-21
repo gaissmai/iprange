@@ -14,6 +14,7 @@ var (
 	sinkRs []iprange.IPRange
 	sinkS  string
 	sinkF  float64
+	sinkB  []byte
 )
 
 func BenchmarkParse(b *testing.B) {
@@ -42,6 +43,21 @@ func BenchmarkString(b *testing.B) {
 		b.Run(s, func(b *testing.B) {
 			for b.Loop() {
 				sinkS = r.String()
+			}
+		})
+	}
+}
+
+func BenchmarkMarshalBinary(b *testing.B) {
+	for _, s := range []string{
+		"10.0.0.1-10.0.0.99",
+		"2001:db8::1-2001:db8::f6",
+	} {
+		r := iprange.MustParse(s)
+		b.Run(s, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				sinkB, _ = r.MarshalBinary()
 			}
 		})
 	}
