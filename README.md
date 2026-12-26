@@ -166,9 +166,9 @@ shown on [pkg.go.dev](https://pkg.go.dev/github.com/gaissmai/iprange#pkg-example
 
 Why ranges and prefixes differ, and how a range splits into prefixes, is
 explained in chapter 1 of the
-[interval wiki](https://github.com/gaissmai/interval/wiki/Ranges-Not-Prefixes).
+[interval guide](https://gaissmai.github.io/interval/Ranges-Not-Prefixes/).
 Lookups in a tree of ranges, an ACL and an IPAM, are in
-[Using interval](https://github.com/gaissmai/interval/wiki/Using-interval).
+[Using interval](https://gaissmai.github.io/interval/Using-interval/).
 
 ## API
 
